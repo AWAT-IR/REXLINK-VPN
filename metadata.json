@@ -1,0 +1,6 @@
+{
+  "name": "REXVPN",
+  "description": "High-performance VPN client and management dashboard with low-latency tunnels, protocol selector, QR code config scanner, and real-time telemetry.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
