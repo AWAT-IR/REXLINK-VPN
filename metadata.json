@@ -1,6 +1,6 @@
 {
-  "name": "REXVPN",
-  "description": "High-performance VPN client and management dashboard with low-latency tunnels, protocol selector, QR code config scanner, and real-time telemetry.",
+  "name": "RexLink Commercial VPN",
+  "description": "Enterprise-grade commercial VPN and smart tunneling platform with iPhone and all iOS versions support, multi-protocol core, biometric authentication, and billing management.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

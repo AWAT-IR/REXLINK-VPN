@@ -3,6 +3,8 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import JSZip from "jszip";
+import { KOTLIN_CODEBASE } from "./src/data/kotlinCodebase";
 
 dotenv.config();
 
@@ -1143,6 +1145,327 @@ app.put("/api/admin/protocols", (req, res) => {
   res.status(200).json({ success: true, message: "تنظیمات هسته پروتکل‌ها ذخیره شد.", protocols: ADMIN_PROTOCOLS_CONFIG });
 });
 
+// ──────────────────────────────────────────
+// ENTERPRISE PLANS & TARIFFS CRUD
+// ──────────────────────────────────────────
+let ADMIN_PLANS = [...SUBSCRIPTION_PLANS];
+
+app.get("/api/admin/plans", (req, res) => {
+  res.status(200).json({ success: true, plans: ADMIN_PLANS });
+});
+
+app.post("/api/admin/plans", (req, res) => {
+  const planData = req.body;
+  const id = "plan_" + Math.random().toString(36).substring(2, 8);
+  const newPlan = {
+    id,
+    name: planData.name || "پلن اختصاصی جدید",
+    price: Number(planData.price) || 99000,
+    durationMonths: Number(planData.durationMonths) || 1,
+    durationDays: Number(planData.durationDays) || 30,
+    trafficGb: Number(planData.trafficGb) || 50,
+    deviceLimit: Number(planData.deviceLimit) || 2,
+    isPopular: Boolean(planData.isPopular),
+    features: Array.isArray(planData.features) ? planData.features : [
+      `ترافیک ${planData.trafficGb || 50} گیگابایت`,
+      "پشتیبانی از پروتکل‌های Reality و WireGuard",
+      `${planData.deviceLimit || 2} کاربر همزمان`
+    ]
+  };
+  ADMIN_PLANS.push(newPlan);
+  res.status(201).json({ success: true, message: "تعرفه جدید با موفقیت اضافه شد.", plan: newPlan });
+});
+
+app.put("/api/admin/plans/:id", (req, res) => {
+  const { id } = req.params;
+  const plan = ADMIN_PLANS.find(p => p.id === id);
+  if (!plan) {
+    res.status(404).json({ success: false, message: "پلن مورد نظر پیدا نشد." });
+    return;
+  }
+  Object.assign(plan, req.body);
+  res.status(200).json({ success: true, message: "پلن با موفقیت ویرایش گردید.", plan });
+});
+
+app.delete("/api/admin/plans/:id", (req, res) => {
+  const { id } = req.params;
+  ADMIN_PLANS = ADMIN_PLANS.filter(p => p.id !== id);
+  res.status(200).json({ success: true, message: "پلن با موفقیت حذف گردید." });
+});
+
+// ──────────────────────────────────────────
+// ORDERS & TRANSACTIONS MANAGEMENT
+// ──────────────────────────────────────────
+let ADMIN_ORDERS = [
+  {
+    id: "ord_1001",
+    invoiceNumber: "INV-1405-1001",
+    username: "awat_pro",
+    phone: "09143827266",
+    planName: "پلن ۳ ماهه ویژه VIP (پرفروش‌ترین)",
+    amount: 129000,
+    currency: "تومان",
+    paymentMethod: "درگاه زرین‌پال شاپرک",
+    status: "COMPLETED",
+    trackingCode: "ZP-84910283",
+    date: "1405/06/20 - 15:42"
+  },
+  {
+    id: "ord_1002",
+    invoiceNumber: "INV-1405-1002",
+    username: "tehran_vip_99",
+    phone: "09121234567",
+    planName: "پلن ۱ ساله نامحدود طلایی",
+    amount: 349000,
+    currency: "تومان",
+    paymentMethod: "کارت به کارت (تایید ادمین)",
+    status: "COMPLETED",
+    trackingCode: "CARD-91823",
+    date: "1405/06/21 - 10:15"
+  },
+  {
+    id: "ord_1003",
+    invoiceNumber: "INV-1405-1003",
+    username: "karaj_gamer",
+    phone: "09355554321",
+    planName: "پلن ۳۰ روزه استاندارد",
+    amount: 49000,
+    currency: "تومان",
+    paymentMethod: "رمزارز USDT (TRC-20)",
+    status: "COMPLETED",
+    trackingCode: "TX-0x9a8f12c",
+    date: "1405/06/22 - 19:30"
+  },
+  {
+    id: "ord_1004",
+    invoiceNumber: "INV-1405-1004",
+    username: "guest_trial_01",
+    phone: "09012345678",
+    planName: "پلن ۳۰ روزه استاندارد",
+    amount: 49000,
+    currency: "تومان",
+    paymentMethod: "درگاه نکست‌پی",
+    status: "PENDING",
+    trackingCode: "NP-002914",
+    date: "1405/06/23 - 11:05"
+  }
+];
+
+app.get("/api/admin/orders", (req, res) => {
+  res.status(200).json({ success: true, orders: ADMIN_ORDERS });
+});
+
+app.put("/api/admin/orders/:id", (req, res) => {
+  const { id } = req.params;
+  const order = ADMIN_ORDERS.find(o => o.id === id);
+  if (!order) {
+    res.status(404).json({ success: false, message: "سفارش پیدا نشد." });
+    return;
+  }
+  Object.assign(order, req.body);
+  res.status(200).json({ success: true, message: "وضعیت سفارش تغییر یافت.", order });
+});
+
+// ──────────────────────────────────────────
+// SMART ROUTING & FIREWALL RULES
+// ──────────────────────────────────────────
+let ADMIN_ROUTING_CONFIG = {
+  bypassIranIps: true,
+  bypassDomesticBanks: true,
+  blockAdvertisements: true,
+  blockMalware: true,
+  blockTorrents: true,
+  dnsServerPrimary: "1.1.1.1",
+  dnsServerSecondary: "8.8.8.8",
+  cleanBrowsing: true,
+  customDirectDomains: [
+    "shaparak.ir",
+    "telewebion.com",
+    "aparat.com",
+    "divar.ir",
+    "digikala.com",
+    "bale.ai",
+    "eitaa.com",
+    "rubika.ir",
+    "torob.com",
+    "snapp.ir"
+  ],
+  customBlockedDomains: [
+    "doubleclick.net",
+    "googlesyndication.com",
+    "adservice.google.com",
+    "tracker.co",
+    "popads.net"
+  ],
+  activeSnilist: [
+    "speedtest.net",
+    "zoom.us",
+    "microsoft.com",
+    "samsung.com",
+    "cloudflare.com",
+    "discord.gg",
+    "apple.com"
+  ]
+};
+
+app.get("/api/admin/routing", (req, res) => {
+  res.status(200).json({ success: true, routing: ADMIN_ROUTING_CONFIG });
+});
+
+app.put("/api/admin/routing", (req, res) => {
+  ADMIN_ROUTING_CONFIG = { ...ADMIN_ROUTING_CONFIG, ...req.body };
+  res.status(200).json({ success: true, message: "تنظیمات روتینگ و فایروال با موفقیت ذخیره شد.", routing: ADMIN_ROUTING_CONFIG });
+});
+
+// ──────────────────────────────────────────
+// BROADCAST MESSAGES & ANNOUNCEMENTS
+// ──────────────────────────────────────────
+let ADMIN_BROADCASTS = [
+  {
+    id: "bc_1",
+    title: "سرورهای نسل جدید آلمان و فنلاند فعال شد",
+    message: "کاربران گرامی، نودهای پرسرعت با پورت ۱۰ گیگابیت اختصاصی و پروتکل WireGuard در لوکیشن‌های فرانکفورت و هلسینکی اضافه شدند.",
+    severity: "info",
+    active: true,
+    targetAudience: "ALL",
+    createdAt: "1405/06/22 14:30"
+  },
+  {
+    id: "bc_2",
+    title: "به‌روزرسانی هسته ضد فیلتر Xray Reality",
+    message: "پروتکل VLESS Reality با کلیدهای امنیتی جدید بهینه‌سازی شد. پینگ تایم تا ۳۵٪ کاهش یافت.",
+    severity: "success",
+    active: true,
+    targetAudience: "VIP",
+    createdAt: "1405/06/23 09:15"
+  }
+];
+
+app.get("/api/admin/broadcasts", (req, res) => {
+  res.status(200).json({ success: true, broadcasts: ADMIN_BROADCASTS });
+});
+
+app.post("/api/admin/broadcasts", (req, res) => {
+  const { title, message, severity, targetAudience } = req.body;
+  const newBc = {
+    id: "bc_" + Date.now(),
+    title: title || "اطلاعیه مهم مدیریت",
+    message: message || "متن پیام",
+    severity: severity || "info",
+    active: true,
+    targetAudience: targetAudience || "ALL",
+    createdAt: new Date().toLocaleDateString("fa-IR") + " " + new Date().toLocaleTimeString("fa-IR")
+  };
+  ADMIN_BROADCASTS.unshift(newBc);
+  res.status(201).json({ success: true, message: "اطلاعیه با موفقیت ارسال شد.", broadcast: newBc });
+});
+
+app.delete("/api/admin/broadcasts/:id", (req, res) => {
+  const { id } = req.params;
+  ADMIN_BROADCASTS = ADMIN_BROADCASTS.filter(b => b.id !== id);
+  res.status(200).json({ success: true, message: "اطلاعیه حذف شد." });
+});
+
+// ──────────────────────────────────────────
+// NODE DIAGNOSTICS & ACTIONS
+// ──────────────────────────────────────────
+app.post("/api/admin/nodes/:id/restart", (req, res) => {
+  const { id } = req.params;
+  const node = ADMIN_SERVER_NODES.find(n => n.id === id);
+  if (!node) {
+    res.status(404).json({ success: false, message: "نود پیدا نشد." });
+    return;
+  }
+  // Simulate service restart
+  node.cpuUsage = 12;
+  node.ramUsage = 28;
+  res.status(200).json({ success: true, message: `سرویس‌های نود ${node.name} (Xray, ocserv, WireGuard) با موفقیت ری‌استارت شدند.` });
+});
+
+app.post("/api/admin/nodes/:id/ping", (req, res) => {
+  const { id } = req.params;
+  const node = ADMIN_SERVER_NODES.find(n => n.id === id);
+  if (!node) {
+    res.status(404).json({ success: false, message: "نود پیدا نشد." });
+    return;
+  }
+  const simulatedPing = Math.floor(Math.random() * 45 + 32);
+  res.status(200).json({ success: true, ping: simulatedPing, packetLoss: 0, status: "EXCELLENT" });
+});
+
+// ──────────────────────────────────────────
+// BATCH USER ACTIONS
+// ──────────────────────────────────────────
+app.post("/api/admin/users/batch", (req, res) => {
+  const { action, userIds, extraDays, quotaGb } = req.body;
+  if (!Array.isArray(userIds) || userIds.length === 0) {
+    res.status(400).json({ success: false, message: "هیچ کاربری انتخاب نشده است." });
+    return;
+  }
+
+  let modifiedCount = 0;
+  ADMIN_USER_ACCOUNTS.forEach(u => {
+    if (userIds.includes(u.id)) {
+      modifiedCount++;
+      if (action === "extend_days") {
+        u.daysRemaining += Number(extraDays) || 30;
+      } else if (action === "reset_usage") {
+        u.usedTrafficMb = 0;
+      } else if (action === "set_quota") {
+        u.totalTrafficGb = Number(quotaGb) || u.totalTrafficGb;
+      } else if (action === "suspend") {
+        u.status = "BANNED";
+      } else if (action === "activate") {
+        u.status = "ACTIVE";
+      }
+    }
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `عملیات روی ${modifiedCount} کاربر با موفقیت اعمال گردید.`,
+    modifiedCount
+  });
+});
+
+// ──────────────────────────────────────────
+// FULL DATABASE BACKUP & RESTORE
+// ──────────────────────────────────────────
+app.get("/api/admin/backup/export", (req, res) => {
+  const dump = {
+    exportedAt: new Date().toISOString(),
+    system: "REX VPN Enterprise Controller v2.6",
+    nodes: ADMIN_SERVER_NODES,
+    users: ADMIN_USER_ACCOUNTS,
+    plans: ADMIN_PLANS,
+    orders: ADMIN_ORDERS,
+    routing: ADMIN_ROUTING_CONFIG,
+    protocols: ADMIN_PROTOCOLS_CONFIG,
+    broadcasts: ADMIN_BROADCASTS
+  };
+
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Content-Disposition", `attachment; filename="rexvpn-backup-${Date.now()}.json"`);
+  res.send(JSON.stringify(dump, null, 2));
+});
+
+app.post("/api/admin/backup/import", (req, res) => {
+  try {
+    const data = req.body;
+    if (data.nodes && Array.isArray(data.nodes)) ADMIN_SERVER_NODES = data.nodes;
+    if (data.users && Array.isArray(data.users)) ADMIN_USER_ACCOUNTS = data.users;
+    if (data.plans && Array.isArray(data.plans)) ADMIN_PLANS = data.plans;
+    if (data.orders && Array.isArray(data.orders)) ADMIN_ORDERS = data.orders;
+    if (data.routing) ADMIN_ROUTING_CONFIG = data.routing;
+    if (data.protocols) ADMIN_PROTOCOLS_CONFIG = data.protocols;
+    if (data.broadcasts && Array.isArray(data.broadcasts)) ADMIN_BROADCASTS = data.broadcasts;
+
+    res.status(200).json({ success: true, message: "پشتیبان با موفقیت بازگردانی شد و تمام سرویس‌ها بروز شدند." });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: "خطا در پردازش فایل بک‌آپ: " + err.message });
+  }
+});
+
 app.get("/api/admin/laravel-architecture", (req, res) => {
   res.status(200).json({
     success: true,
@@ -1269,6 +1592,114 @@ app.post("/api/architect/ask", async (req, res) => {
   } catch (error: any) {
     console.error("Gemini Architect Service Error: ", error);
     res.status(500).json({ error: "Internal Gemini Assistant failure: " + error.message });
+  }
+});
+
+// ──────────────────────────────────────────
+// ANDROID PROJECT EXPORT & BUILD ARCHIVE
+// ──────────────────────────────────────────
+app.get("/api/android/download-project", async (req: Request, res: Response) => {
+  try {
+    const zip = new JSZip();
+
+    // 1. Root settings.gradle.kts
+    zip.file("settings.gradle.kts", `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = java.net.URI("https://jitpack.io") }
+    }
+}
+rootProject.name = "RexVpn"
+include(":app")
+`);
+
+    // 2. Root build.gradle.kts
+    zip.file("build.gradle.kts", `plugins {
+    id("com.android.application") version "8.2.2" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.22" apply false
+    id("com.google.dagger.hilt.android") version "2.50" apply false
+}
+`);
+
+    // 3. gradle.properties
+    zip.file("gradle.properties", `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=true
+kotlin.code.style=official
+`);
+
+    // 4. Gradle Wrapper Properties
+    zip.file("gradle/wrapper/gradle-wrapper.properties", `distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\\://services.gradle.org/distributions/gradle-8.2-bin.zip
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+`);
+
+    // 5. gradlew shell wrapper
+    zip.file("gradlew", `#!/usr/bin/env sh
+# Gradle wrapper script for REX VPN Android build
+exec gradle "$@"
+`);
+
+    // 6. Complete instruction guide
+    zip.file("HOW_TO_BUILD.md", `# REX VPN - Android APK & AAB Build Guide
+
+## 📦 How to Generate Android App Bundle (.aab) for Google Play:
+Open this project folder in terminal or Android Studio:
+\`\`\`bash
+./gradlew bundleRelease
+\`\`\`
+The generated App Bundle will be output to:
+\`app/build/outputs/bundle/release/app-release.aab\`
+
+---
+
+## 📱 How to Generate APK (.apk) for Direct Device Installation:
+\`\`\`bash
+./gradlew assembleRelease
+# Or for instant debug test:
+./gradlew assembleDebug
+\`\`\`
+The generated APK will be output to:
+\`app/build/outputs/apk/release/app-release.apk\`
+\`app/build/outputs/apk/debug/app-debug.apk\`
+
+---
+
+## 🔑 Generate Signing Keystore:
+\`\`\`bash
+keytool -genkey -v -keystore rex-release.keystore -alias rexkey -keyalg RSA -keysize 2048 -validity 10000
+\`\`\`
+`);
+
+    // 7. Add all production Kotlin, XML, and Gradle files from codebase
+    for (const item of KOTLIN_CODEBASE) {
+      zip.file(item.path, item.content);
+    }
+
+    const zipBuffer = await zip.generateAsync({
+      type: "nodebuffer",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 }
+    });
+
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", 'attachment; filename="rexvpn-android-studio-project.zip"');
+    res.setHeader("Content-Length", zipBuffer.length.toString());
+    res.end(zipBuffer);
+  } catch (err: any) {
+    console.error("Failed to generate project archive:", err);
+    res.status(500).json({ error: "Failed to generate project archive: " + err.message });
   }
 });
 

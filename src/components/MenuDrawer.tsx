@@ -21,7 +21,14 @@ import {
   ShieldCheck,
   Moon,
   Sun,
-  Palette
+  Palette,
+  Smartphone,
+  Package,
+  Download,
+  Gauge,
+  Share2,
+  Fingerprint,
+  Apple
 } from "lucide-react";
 import { MVPNLogo } from "./MVPNLogo";
 import { Translations } from "../i18n";
@@ -38,6 +45,10 @@ interface MenuDrawerProps {
   onOpenAuth: () => void;
   onOpenShop: () => void;
   onOpenQrScanner?: () => void;
+  onOpenSpeedTest?: () => void;
+  onOpenDiagnostics?: () => void;
+  onOpenExporter?: () => void;
+  onOpenIOSCenter?: () => void;
   onOpenTelegramChannel: () => void;
   onOpenTelegramBot: () => void;
   onOpenSupport: () => void;
@@ -47,7 +58,10 @@ interface MenuDrawerProps {
   onOpenArchitect: () => void;
   onOpenTelemetry: () => void;
   onOpenLaravelAdmin?: () => void;
+  onOpenAndroidBuild?: () => void;
   onLogout?: () => void;
+  biometricLockEnabled?: boolean;
+  onToggleBiometricLock?: () => void;
   theme?: "light" | "dark";
   onToggleTheme?: (newTheme: "light" | "dark") => void;
   t: Translations;
@@ -64,6 +78,10 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onOpenAuth,
   onOpenShop,
   onOpenQrScanner,
+  onOpenSpeedTest,
+  onOpenDiagnostics,
+  onOpenExporter,
+  onOpenIOSCenter,
   onOpenTelegramChannel,
   onOpenTelegramBot,
   onOpenSupport,
@@ -73,7 +91,10 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onOpenArchitect,
   onOpenTelemetry,
   onOpenLaravelAdmin,
+  onOpenAndroidBuild,
   onLogout,
+  biometricLockEnabled = true,
+  onToggleBiometricLock,
   theme = "light",
   onToggleTheme,
   t
@@ -237,22 +258,152 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   onClose();
                   onOpenQrScanner();
                 }}
-                className="bg-white rounded-[20px] p-4 flex items-center justify-between border border-purple-100/60 shadow-sm hover:border-purple-200 hover:shadow-md active:scale-[0.99] transition-all cursor-pointer group"
+                className={`rounded-[20px] p-4 flex items-center justify-between border shadow-sm active:scale-[0.99] transition-all cursor-pointer group ${
+                  isDark
+                    ? "bg-[#1C182E] border-purple-900/50 hover:border-purple-600 text-white"
+                    : "bg-white border-purple-100/60 hover:border-purple-200 text-[#1E1B4B]"
+                }`}
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#F5F3FF] flex items-center justify-center text-[#7C3AED]">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? "bg-[#251F3D] text-purple-300" : "bg-[#F5F3FF] text-[#7C3AED]"}`}>
                     <QrCode className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-bold text-[#1E1B4B] group-hover:text-[#7C3AED] transition-colors block">
+                    <span className="text-sm font-bold group-hover:text-[#7C3AED] transition-colors block">
                       {t.scanQrCode}
                     </span>
-                    <span className="text-[10px] text-[#8E8A9F] font-medium">
+                    <span className={`text-[10px] font-medium ${isDark ? "text-purple-300/60" : "text-[#8E8A9F]"}`}>
                       اسکن و فعال‌سازی سریع کانفیگ با دوربین
                     </span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-[#7C3AED] transition-all rtl:rotate-180" />
+              </div>
+            )}
+
+            {/* Commercial Speed Test */}
+            {onOpenSpeedTest && (
+              <div
+                onClick={() => {
+                  onClose();
+                  onOpenSpeedTest();
+                }}
+                className={`rounded-[20px] p-4 flex items-center justify-between border shadow-sm active:scale-[0.99] transition-all cursor-pointer group ${
+                  isDark
+                    ? "bg-[#1C182E] border-purple-900/50 hover:border-purple-600 text-white"
+                    : "bg-white border-purple-100/60 hover:border-purple-200 text-[#1E1B4B]"
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? "bg-[#251F3D] text-cyan-300" : "bg-[#F0FDF4] text-cyan-600"}`}>
+                    <Gauge className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold group-hover:text-cyan-400 transition-colors block">
+                      تست سرعت زنده رکس‌لینک (Speed Test)
+                    </span>
+                    <span className={`text-[10px] font-medium ${isDark ? "text-purple-300/60" : "text-[#8E8A9F]"}`}>
+                      سنجش پینگ، جیتر و پهنای باند سرور
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-cyan-400 transition-all rtl:rotate-180" />
+              </div>
+            )}
+
+            {/* Anti-Censorship & Diagnostics */}
+            {onOpenDiagnostics && (
+              <div
+                onClick={() => {
+                  onClose();
+                  onOpenDiagnostics();
+                }}
+                className={`rounded-[20px] p-4 flex items-center justify-between border shadow-sm active:scale-[0.99] transition-all cursor-pointer group ${
+                  isDark
+                    ? "bg-[#1C182E] border-purple-900/50 hover:border-purple-600 text-white"
+                    : "bg-white border-purple-100/60 hover:border-purple-200 text-[#1E1B4B]"
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? "bg-[#251F3D] text-emerald-300" : "bg-[#F0FDF4] text-emerald-600"}`}>
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold group-hover:text-emerald-400 transition-colors block">
+                      عیب‌یابی شبکه و ضد فیلترینگ (Diagnostics)
+                    </span>
+                    <span className={`text-[10px] font-medium ${isDark ? "text-purple-300/60" : "text-[#8E8A9F]"}`}>
+                      تست پینگ تلگرام، اینستاگرام و دور زدن فیلترینگ
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-emerald-400 transition-all rtl:rotate-180" />
+              </div>
+            )}
+
+            {/* Universal Subscription & Config Exporter */}
+            {onOpenExporter && (
+              <div
+                onClick={() => {
+                  onClose();
+                  onOpenExporter();
+                }}
+                className={`rounded-[20px] p-4 flex items-center justify-between border shadow-sm active:scale-[0.99] transition-all cursor-pointer group ${
+                  isDark
+                    ? "bg-[#1C182E] border-purple-900/50 hover:border-purple-600 text-white"
+                    : "bg-white border-purple-100/60 hover:border-purple-200 text-[#1E1B4B]"
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? "bg-[#251F3D] text-purple-300" : "bg-[#F5F3FF] text-[#7C3AED]"}`}>
+                    <Share2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold group-hover:text-purple-400 transition-colors block">
+                      لینک سابسکریپشن و خروجی کانفیگ‌ها
+                    </span>
+                    <span className={`text-[10px] font-medium ${isDark ? "text-purple-300/60" : "text-[#8E8A9F]"}`}>
+                      دریافت لینک Sub، VLESS، کلاش (Clash) و سینگ‌باکس
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-purple-400 transition-all rtl:rotate-180" />
+              </div>
+            )}
+
+            {/* Apple & iOS Dedicated Center */}
+            {onOpenIOSCenter && (
+              <div
+                id="menu-ios-center-btn"
+                onClick={() => {
+                  onClose();
+                  onOpenIOSCenter();
+                }}
+                className={`rounded-[20px] p-4 flex items-center justify-between border shadow-sm active:scale-[0.99] transition-all cursor-pointer group ${
+                  isDark
+                    ? "bg-[#1C182E] border-purple-900/50 hover:border-purple-600 text-white"
+                    : "bg-white border-purple-100/60 hover:border-purple-200 text-[#1E1B4B]"
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDark ? "bg-[#251F3D] text-white" : "bg-slate-900 text-white shadow-sm"}`}>
+                    <Apple className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold group-hover:text-purple-400 transition-colors block">
+                        مرکز اختصاصی آیفون (iOS)
+                      </span>
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-300 border border-purple-500/20">
+                        iOS 12 — 18+
+                      </span>
+                    </div>
+                    <span className={`text-[10px] font-medium ${isDark ? "text-purple-300/60" : "text-[#8E8A9F]"}`}>
+                      نصب PWA، دانلود مستقیم پروفایل سیستمی و اپ‌های اپ استور
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-purple-400 transition-all rtl:rotate-180" />
               </div>
             )}
 
@@ -455,19 +606,45 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               </div>
               <ChevronRight className="w-4 h-4 text-[#8E8A9F] group-hover:text-[#7C3AED] transition-all rtl:rotate-180" />
             </div>
+
+            {/* Biometric WebAuthn Protection Toggle */}
+            {onToggleBiometricLock && (
+              <div
+                onClick={onToggleBiometricLock}
+                className="bg-white rounded-[20px] p-4 flex items-center justify-between border border-purple-100/60 shadow-sm hover:border-purple-200 hover:shadow-md active:scale-[0.99] transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                    <Fingerprint className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-[#1E1B4B] group-hover:text-[#7C3AED] transition-colors block">
+                      قفل بیومتریک اتصال (WebAuthn)
+                    </span>
+                    <span className="text-[10px] text-[#8E8A9F] font-medium">
+                      تأیید اثر انگشت یا چهره پیش از اتصال به سرور
+                    </span>
+                  </div>
+                </div>
+                <div className={`w-11 h-6 rounded-full transition-colors flex items-center p-1 ${biometricLockEnabled ? "bg-[#7C3AED]" : "bg-slate-200"}`}>
+                  <div className={`w-4 h-4 rounded-full bg-white transition-transform ${biometricLockEnabled ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0"}`} />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Pro / Developer Tools Suite */}
         <div className="mb-2">
-          {/* Laravel Admin Panel Highlighted Card (VISIBLE ONLY TO ADMINISTRATORS) */}
-          {isAdmin && onOpenLaravelAdmin && (
+          {/* Enterprise Admin Dashboard Highlighted Card */}
+          {onOpenLaravelAdmin && (
             <div
+              id="menu-open-admin-dashboard-btn"
               onClick={() => {
                 onClose();
                 onOpenLaravelAdmin();
               }}
-              className="bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 text-white rounded-[24px] p-4 mb-3 flex items-center justify-between shadow-lg shadow-rose-500/25 hover:from-rose-700 hover:to-red-700 active:scale-[0.99] transition-all cursor-pointer group border border-rose-400/40"
+              className="bg-gradient-to-r from-purple-700 via-indigo-700 to-cyan-700 text-white rounded-[24px] p-4 mb-3 flex items-center justify-between shadow-lg shadow-purple-600/25 hover:from-purple-600 hover:to-cyan-600 active:scale-[0.99] transition-all cursor-pointer group border border-purple-400/40"
             >
               <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
@@ -476,14 +653,14 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-black block">
-                      {t.laravelAdmin}
+                      داشبورد و پنل مدیریت ادمین
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-black/30 border border-white/20 text-[9px] font-black uppercase tracking-wider text-rose-100">
-                      Admin
+                    <span className="px-2 py-0.5 rounded-full bg-black/30 border border-white/20 text-[9px] font-black uppercase tracking-wider text-cyan-200">
+                      Enterprise
                     </span>
                   </div>
-                  <span className="text-[10px] text-rose-100 font-medium block mt-0.5">
-                    مدیریت سرورها، کاربران، OpenVPN و Cisco
+                  <span className="text-[10px] text-purple-100 font-medium block mt-0.5">
+                    مدیریت سرورها، کاربران، تعرفه‌ها، روتینگ و امور مالی
                   </span>
                 </div>
               </div>
@@ -537,6 +714,38 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Android APK & AAB Generator Card */}
+          {onOpenAndroidBuild && (
+            <div
+              id="menu-open-android-build-btn"
+              onClick={() => {
+                onClose();
+                onOpenAndroidBuild();
+              }}
+              className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white rounded-[24px] p-4 mb-3 flex items-center justify-between shadow-lg shadow-emerald-500/20 hover:from-emerald-500 hover:to-cyan-500 active:scale-[0.99] transition-all cursor-pointer group border border-emerald-400/40"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
+                  <Smartphone className="w-5 h-5 text-white animate-bounce" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-black block">
+                      تولید خروجی APK و AAB اندروید
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-black/30 border border-white/20 text-[9px] font-black uppercase tracking-wider text-emerald-200">
+                      Build
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-emerald-100 font-medium block mt-0.5">
+                    خروجی Google Play (.aab) و فایل نصبی (.apk)
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-white group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-all rtl:rotate-180" />
+            </div>
+          )}
         </div>
 
         {/* Logout Button */}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Store, QrCode } from "lucide-react";
+import { Store, QrCode, Smartphone, ShieldCheck, Apple } from "lucide-react";
 import { Translations } from "../i18n";
 
 interface TopHeaderProps {
@@ -7,6 +7,9 @@ interface TopHeaderProps {
   onOpenMenu: () => void;
   onOpenShop: () => void;
   onOpenQrScanner?: () => void;
+  onOpenAndroidBuild?: () => void;
+  onOpenIOSCenter?: () => void;
+  onOpenAdmin?: () => void;
   theme?: "light" | "dark";
   t: Translations;
 }
@@ -16,6 +19,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenMenu,
   onOpenShop,
   onOpenQrScanner,
+  onOpenAndroidBuild,
+  onOpenIOSCenter,
+  onOpenAdmin,
   theme = "light",
   t
 }) => {
@@ -78,8 +84,56 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* Actions: QR Scanner & Shop */}
+      {/* Actions: Admin Console, Android Build, QR Scanner & Shop */}
       <div className="flex items-center gap-1.5">
+        {onOpenAdmin && (
+          <button
+            id="mvpn-admin-dashboard-btn"
+            onClick={onOpenAdmin}
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center border active:scale-95 transition-all cursor-pointer ${
+              isDark
+                ? "bg-[#1C182E] border-purple-800/60 hover:border-purple-500 text-purple-300 shadow-md shadow-purple-950/40"
+                : "bg-white border-purple-200 shadow-[0_4px_16px_rgba(147,51,234,0.12)] hover:border-purple-300 text-purple-700"
+            }`}
+            title="کنسول مدیریت و داشبورد حرفه‌ای ادمین (Admin Console)"
+            aria-label="Admin Console"
+          >
+            <ShieldCheck className="w-5 h-5 text-purple-500" />
+          </button>
+        )}
+
+        {onOpenIOSCenter && (
+          <button
+            id="mvpn-ios-center-btn"
+            onClick={onOpenIOSCenter}
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center border active:scale-95 transition-all cursor-pointer ${
+              isDark
+                ? "bg-[#1C182E] border-purple-800/60 hover:border-purple-500 text-purple-300 shadow-md shadow-purple-950/40"
+                : "bg-white border-purple-100 shadow-[0_4px_16px_rgba(124,58,237,0.12)] hover:border-purple-200 text-purple-600"
+            }`}
+            title="مرکز اختصاصی آیفون و iOS (دانلود پروفایل و وب‌اپ PWA)"
+            aria-label="iOS Center"
+          >
+            <Apple className="w-5 h-5 text-purple-500" />
+          </button>
+        )}
+
+        {onOpenAndroidBuild && (
+          <button
+            id="mvpn-android-build-btn"
+            onClick={onOpenAndroidBuild}
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center border active:scale-95 transition-all cursor-pointer ${
+              isDark
+                ? "bg-[#1C182E] border-emerald-900/50 hover:border-emerald-600 text-emerald-400 shadow-md shadow-emerald-950/30"
+                : "bg-white border-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.12)] hover:border-emerald-200 text-emerald-600"
+            }`}
+            title="تولید فایل APK و AAB اندروید (Android Build)"
+            aria-label="Android Build"
+          >
+            <Smartphone className="w-5 h-5 text-emerald-500" />
+          </button>
+        )}
+
         {onOpenQrScanner && (
           <button
             id="mvpn-qr-scan-btn"

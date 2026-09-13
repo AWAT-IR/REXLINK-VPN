@@ -14,9 +14,19 @@ import { ArchitectView } from "./components/ArchitectView";
 import { CodebaseView } from "./components/CodebaseView";
 import { StatsView } from "./components/StatsView";
 import { LaravelAdminView } from "./components/LaravelAdminView";
+import { AdminDashboardView } from "./admin/AdminDashboardView";
 import { AuthGate } from "./components/AuthGate";
 import { QRScannerOverlay } from "./components/QRScannerOverlay";
 import { SubscriptionRequiredModal } from "./components/SubscriptionRequiredModal";
+import { AndroidBuildModal } from "./components/AndroidBuildModal";
+import { SpeedTestModal } from "./components/SpeedTestModal";
+import { NetworkDiagnosticsModal } from "./components/NetworkDiagnosticsModal";
+import { SubscriptionExporterModal } from "./components/SubscriptionExporterModal";
+import { CommercialActionToolbar } from "./components/CommercialActionToolbar";
+import { BiometricAuthModal } from "./components/BiometricAuthModal";
+import { IOSInstallCenterModal } from "./components/IOSInstallCenterModal";
+import { IOSSmartBanner } from "./components/IOSSmartBanner";
+import { IPhoneFrame } from "./components/IPhoneFrame";
 import { VpnServer, VpnPlan, VpnProtocol, PurchaseOrder, LogItem, UserProfile } from "./types";
 import { getTranslation } from "./i18n";
 import { X } from "lucide-react";
@@ -81,6 +91,37 @@ export default function App() {
   const [splitTunneling, setSplitTunneling] = useState(false);
   const [autoReconnect, setAutoReconnect] = useState(true);
 
+  // Dedicated App Mode: "client" (End-user VPN App) vs "admin" (Enterprise Management Dashboard)
+  const [appMode, setAppMode] = useState<"client" | "admin">(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("admin") === "1" || urlParams.get("view") === "admin") {
+          return "admin";
+        }
+        const saved = localStorage.getItem("rexlink_app_mode");
+        if (saved === "admin") return "admin";
+      }
+    } catch (e) {}
+    return "client";
+  });
+
+  const handleSwitchMode = (newMode: "client" | "admin") => {
+    setAppMode(newMode);
+    try {
+      localStorage.setItem("rexlink_app_mode", newMode);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (newMode === "admin") {
+          url.searchParams.set("admin", "1");
+        } else {
+          url.searchParams.delete("admin");
+        }
+        window.history.replaceState({}, "", url.toString());
+      }
+    } catch (e) {}
+  };
+
   const handleToggleTheme = (newTheme: "light" | "dark") => {
     setTheme(newTheme);
     try {
@@ -104,10 +145,41 @@ export default function App() {
   const [isAdvancedSettingsOpen, setIsAdvancedSettingsOpen] = useState(false);
   const [isLaravelAdminOpen, setIsLaravelAdminOpen] = useState(false);
 
+  // Commercial & Network Diagnostics Modals
+  const [isSpeedTestOpen, setIsSpeedTestOpen] = useState(false);
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+  const [isExporterOpen, setIsExporterOpen] = useState(false);
+  const [bypassIran, setBypassIran] = useState(true);
+  const [fragmentation, setFragmentation] = useState(true);
+
+  // Web Authentication API (WebAuthn) Biometric Security Layer
+  const [isBiometricModalOpen, setIsBiometricModalOpen] = useState(false);
+  const [biometricLockEnabled, setBiometricLockEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("rexvpn_biometric_lock");
+      return saved !== null ? saved === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleBiometricLock = () => {
+    setBiometricLockEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("rexvpn_biometric_lock", String(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
   // Secondary Tools Fullscreen Modals
   const [isKotlinModalOpen, setIsKotlinModalOpen] = useState(false);
   const [isArchitectModalOpen, setIsArchitectModalOpen] = useState(false);
   const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false);
+  const [isAndroidBuildOpen, setIsAndroidBuildOpen] = useState(false);
+  const [isIOSCenterOpen, setIsIOSCenterOpen] = useState(false);
+  const [isIphoneFrameActive, setIsIphoneFrameActive] = useState(false);
 
   // Store & Logs
   const [plans, setPlans] = useState<VpnPlan[]>([]);
@@ -205,6 +277,16 @@ export default function App() {
     return () => clearInterval(interval);
   }, [connectionStatus]);
 
+  // Proceed with actual VPN tunnel connection
+  const proceedConnection = () => {
+    setConnectionStatus("CONNECTING");
+    setTimeout(() => {
+      setConnectionStatus("CONNECTED");
+      setDownloadBytes("12.4 MB/s");
+      setUploadBytes("1.8 MB/s");
+    }, 1200);
+  };
+
   // Toggle Connection Handler
   const handleToggleConnection = () => {
     if (connectionStatus === "CONNECTED") {
@@ -224,12 +306,13 @@ export default function App() {
         return;
       }
 
-      setConnectionStatus("CONNECTING");
-      setTimeout(() => {
-        setConnectionStatus("CONNECTED");
-        setDownloadBytes("12.4 MB/s");
-        setUploadBytes("1.8 MB/s");
-      }, 1200);
+      // Biometric Authentication Layer using WebAuthn API for logged-in users
+      if (currentUser.isLoggedIn && biometricLockEnabled) {
+        setIsBiometricModalOpen(true);
+        return;
+      }
+
+      proceedConnection();
     }
   };
 
@@ -349,6 +432,17 @@ export default function App() {
 
   const isDark = theme === "dark";
 
+  // When in Admin Mode, render the dedicated, professional enterprise management dashboard
+  if (appMode === "admin") {
+    return (
+      <AdminDashboardView
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onSwitchToClient={() => handleSwitchMode("client")}
+      />
+    );
+  }
+
   return (
     <main
       dir={t.direction}
@@ -366,20 +460,46 @@ export default function App() {
       {/* Main Screen Container constrained to mobile app proportions */}
       <div className="w-full max-w-md min-h-screen flex flex-col justify-between relative z-10">
         
+        {/* iOS Smart Banner for iPhone and Safari users */}
+        <IOSSmartBanner
+          onOpenIOSCenter={() => setIsIOSCenterOpen(true)}
+          theme={theme}
+        />
+
         {/* Top Header */}
         <TopHeader
           status={connectionStatus}
           onOpenMenu={() => setIsMenuOpen(true)}
           onOpenShop={() => setIsShopOpen(true)}
           onOpenQrScanner={() => setIsQrScannerOpen(true)}
+          onOpenAndroidBuild={() => setIsAndroidBuildOpen(true)}
+          onOpenIOSCenter={() => setIsIOSCenterOpen(true)}
+          onOpenAdmin={() => handleSwitchMode("admin")}
           theme={theme}
           t={t}
+        />
+
+        {/* Commercial Protocol Switcher & Diagnostic Actions Strip */}
+        <CommercialActionToolbar
+          currentUser={currentUser}
+          activeProtocol={activeProtocol}
+          onChangeProtocol={(proto) => setActiveProtocol(proto)}
+          onOpenSpeedTest={() => setIsSpeedTestOpen(true)}
+          onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
+          onOpenExporter={() => setIsExporterOpen(true)}
+          onOpenShop={() => setIsShopOpen(true)}
+          theme={theme}
+          t={t}
+          isConnected={connectionStatus === "CONNECTED"}
+          selectedServer={selectedServer}
         />
 
         {/* Center 3D Neumorphic Power Button Area */}
         <NeumorphicPowerButton
           status={connectionStatus}
           onToggle={handleToggleConnection}
+          theme={theme}
+          isBiometricProtected={currentUser.isLoggedIn && biometricLockEnabled}
         />
 
         {/* Bottom Area: Traffic Card + Smart Server Bottom Bar */}
@@ -412,7 +532,7 @@ export default function App() {
           t={t}
           lang={currentLanguage}
           theme={theme}
-          onOpenAdminDirectly={() => setIsLaravelAdminOpen(true)}
+          onOpenAdminDirectly={() => handleSwitchMode("admin")}
         />
       )}
 
@@ -428,6 +548,10 @@ export default function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenShop={() => setIsShopOpen(true)}
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
+        onOpenSpeedTest={() => setIsSpeedTestOpen(true)}
+        onOpenDiagnostics={() => setIsDiagnosticsOpen(true)}
+        onOpenExporter={() => setIsExporterOpen(true)}
+        onOpenIOSCenter={() => setIsIOSCenterOpen(true)}
         onOpenTelegramChannel={() => {
           setSupportInitialTab("channel");
           setIsSupportOpen(true);
@@ -445,8 +569,11 @@ export default function App() {
         onOpenKotlinCode={() => setIsKotlinModalOpen(true)}
         onOpenArchitect={() => setIsArchitectModalOpen(true)}
         onOpenTelemetry={() => setIsTelemetryModalOpen(true)}
-        onOpenLaravelAdmin={() => setIsLaravelAdminOpen(true)}
+        onOpenLaravelAdmin={() => handleSwitchMode("admin")}
+        onOpenAndroidBuild={() => setIsAndroidBuildOpen(true)}
         onLogout={handleLogout}
+        biometricLockEnabled={biometricLockEnabled}
+        onToggleBiometricLock={handleToggleBiometricLock}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         t={t}
@@ -475,6 +602,8 @@ export default function App() {
         onClose={() => setIsLaravelAdminOpen(false)}
         t={t}
         onRefreshData={fetchServers}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* rexlink.ir Auth & Subscription Synchronization Modal */}
@@ -505,6 +634,56 @@ export default function App() {
           }
         }}
         t={t}
+        theme={theme}
+      />
+
+      {/* Speed Test Modal */}
+      <SpeedTestModal
+        isOpen={isSpeedTestOpen}
+        onClose={() => setIsSpeedTestOpen(false)}
+        theme={theme}
+        server={selectedServer}
+        isConnected={connectionStatus === "CONNECTED"}
+        t={t}
+      />
+
+      {/* Network Diagnostics & Anti-Censorship Modal */}
+      <NetworkDiagnosticsModal
+        isOpen={isDiagnosticsOpen}
+        onClose={() => setIsDiagnosticsOpen(false)}
+        theme={theme}
+        server={selectedServer}
+        isConnected={connectionStatus === "CONNECTED"}
+        t={t}
+        bypassIran={bypassIran}
+        onToggleBypassIran={() => setBypassIran(!bypassIran)}
+        fragmentation={fragmentation}
+        onToggleFragmentation={() => setFragmentation(!fragmentation)}
+        killSwitch={killSwitch}
+        onToggleKillSwitch={() => setKillSwitch(!killSwitch)}
+      />
+
+      {/* Universal Subscription & Config Exporter Modal */}
+      <SubscriptionExporterModal
+        isOpen={isExporterOpen}
+        onClose={() => setIsExporterOpen(false)}
+        theme={theme}
+        currentUser={currentUser}
+        servers={servers}
+        t={t}
+      />
+
+      {/* Web Authentication API (WebAuthn) Biometric Verification Modal */}
+      <BiometricAuthModal
+        isOpen={isBiometricModalOpen}
+        onClose={() => setIsBiometricModalOpen(false)}
+        onSuccess={() => {
+          setIsBiometricModalOpen(false);
+          proceedConnection();
+        }}
+        currentUser={currentUser}
+        theme={theme}
+        t={t}
       />
 
       {/* Shop Modal with Persian Currency and Dark Mode Support */}
@@ -534,6 +713,39 @@ export default function App() {
         t={t}
       />
 
+      {/* Android APK & AAB Generator Modal */}
+      <AndroidBuildModal
+        isOpen={isAndroidBuildOpen}
+        onClose={() => setIsAndroidBuildOpen(false)}
+        theme={theme}
+        t={t}
+        onOpenKotlinCode={() => setIsKotlinModalOpen(true)}
+      />
+
+      {/* iOS & iPhone Dedicated Center Modal (PWA, MobileConfig, App Store) */}
+      <IOSInstallCenterModal
+        isOpen={isIOSCenterOpen}
+        onClose={() => setIsIOSCenterOpen(false)}
+        selectedServer={selectedServer}
+        theme={theme}
+        onToggleIphoneFramePreview={() => setIsIphoneFrameActive(!isIphoneFrameActive)}
+        isIphoneFrameActive={isIphoneFrameActive}
+      />
+
+      {/* iPhone 16 Pro Live Hardware Simulator */}
+      <IPhoneFrame
+        isOpen={isIphoneFrameActive}
+        onClose={() => setIsIphoneFrameActive(false)}
+        server={selectedServer}
+        status={connectionStatus}
+        onToggleConnect={handleToggleConnection}
+        theme={theme}
+        onOpenIOSCenter={() => {
+          setIsIphoneFrameActive(false);
+          setIsIOSCenterOpen(true);
+        }}
+      />
+
       {/* Protocol & Security Advanced Modal */}
       <AdvancedSettingsModal
         isOpen={isAdvancedSettingsOpen}
@@ -546,6 +758,9 @@ export default function App() {
         onToggleSplitTunneling={() => setSplitTunneling(!splitTunneling)}
         autoReconnect={autoReconnect}
         onToggleAutoReconnect={() => setAutoReconnect(!autoReconnect)}
+        biometricLock={biometricLockEnabled}
+        onToggleBiometricLock={handleToggleBiometricLock}
+        theme={theme}
         t={t}
       />
 
