@@ -1,4 +1,6 @@
 REXVPN FULL SOURCE CODE PERSIAN AND ENGLISH APPLICATION WITH. MUKTI PROTOCOL REX VPN
+> **Deployment status:** This repository still contains simulated authentication, billing, and VPN connection flows. Admin API routes are disabled when `NODE_ENV=production` until server-side admin authentication is implemented. Do not use the mock endpoints or sample VPN configurations as production services.
+
 About this app
 a simple way to add an additional layer of security to your privacy
 watch videos and movies through a VPN proxy
