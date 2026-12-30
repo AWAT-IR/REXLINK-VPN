@@ -13,6 +13,14 @@ const PORT = 3000;
 
 app.use(express.json());
 
+if (process.env.NODE_ENV === "production") {
+  app.use("/api/admin", (_req, res) => {
+    res.status(503).json({
+      error: "Admin API is unavailable until server-side admin authentication is configured."
+    });
+  });
+}
+
 // In-Memory Database State
 const USERS = [
   {
